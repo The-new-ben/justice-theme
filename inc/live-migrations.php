@@ -401,10 +401,12 @@ function justice_theme_seed_maya_showroom_profile(): void {
 		'priority_score'             => '100',
 
 		// Identity and positioning (source: rotenberglaw.co.il home + about).
+		// Seniority wording per Ben's final decision of 1.12.2026 (HAD-870):
+		// "25 שנה בדיני משפחה וגירושין, מאז 2002". The live record was updated the same day.
 		'profile_headline'           => 'עו״ד מאיה רוטנברג: דיני משפחה, גירושין וגישור',
-		'profile_subheadline'        => 'מעל 20 שנות עיסוק בלעדי בדיני משפחה: גירושין, משמורת, מזונות, הסכמי ממון וגישור. מייסדת המשרד ברחוב ראול ולנברג בתל אביב.',
-		'bio_short'                  => 'עורכת דין לענייני משפחה עם ניסיון של מעל 20 שנה בעיסוק בלעדי בתחום: גירושין בהסכמה ובמחלוקת, משמורת ומזונות, הסכמי ממון, צוואות וגישור. מגשרת מוסמכת וחברת ועדת אימוץ ואומנה של לשכת עורכי הדין.',
-		'years_experience'           => '20',
+		'profile_subheadline'        => '25 שנה בדיני משפחה וגירושין, מאז 2002, בעיסוק בלעדי: גירושין, משמורת, מזונות, הסכמי ממון וגישור. מייסדת המשרד ברחוב ראול ולנברג בתל אביב.',
+		'bio_short'                  => 'עורכת דין לענייני משפחה עם ניסיון של 25 שנה, מאז 2002, בעיסוק בלעדי בתחום: גירושין בהסכמה ובמחלוקת, משמורת ומזונות, הסכמי ממון, צוואות וגישור. מגשרת מוסמכת וחברת ועדת אימוץ ואומנה של לשכת עורכי הדין.',
+		'years_experience'           => '25',
 		'languages'                  => 'עברית',
 
 		// Services (source: practice areas listed on the official site).

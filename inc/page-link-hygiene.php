@@ -303,8 +303,16 @@ function justice_theme_lean_price_groups( string $html ): string {
 					}
 				}
 			}
-			$body = (string) preg_replace( '#<th scope="col">(?:המקור|המקורות|נבדק)</th>#u', '', $body );
-			$body = (string) preg_replace( '#<td class="jt72-c-(?:src|date)"[^>]*>.*?</td>#s', '', $body );
+			// A header goes only with its cells: a table whose source cells are not jt72-c-src (the duration table)
+			// keeps its columns as they are.
+			if ( false !== strpos( $body, 'jt72-c-src' ) ) {
+				$body = (string) preg_replace( '#<th scope="col">(?:המקור|המקורות)</th>#u', '', $body );
+				$body = (string) preg_replace( '#<td class="jt72-c-src"[^>]*>.*?</td>#s', '', $body );
+			}
+			if ( false !== strpos( $body, 'jt72-c-date' ) ) {
+				$body = (string) preg_replace( '#<th scope="col">נבדק</th>#u', '', $body );
+				$body = (string) preg_replace( '#<td class="jt72-c-date"[^>]*>.*?</td>#s', '', $body );
+			}
 			$src  = array();
 			if ( $names ) {
 				$src[] = implode( '; ', array_keys( $names ) );

@@ -102,6 +102,8 @@ $pg = justice_theme_lean_price_groups( '<details class="jt72-group" open><summar
 check( false === strpos( $pg, 'jt72-c-src' ) && false === strpos( $pg, '<th scope="col">המקור</th>' ) && 1 === substr_count( $pg, '<p class="jt72-src">המקור: תקנות הדיינים (אגרות). נבדק 14.10.2026.</p>' ), 'a price group prints its source once, under the table, not on every row' );
 check( false !== strpos( $pg, 'jt72-group--flat' ) && 1 === substr_count( $pg, '<details' ) && false !== strpos( $pg, '2 פרסומים של משרדים, מגשרים ומחירונים' ) && false !== strpos( $pg, 'חציון הפרסומים: 9,000' ), 'the main group is an open table, a minor one stays closed with one count line, and the middle is named the median' );
 
+$dur = justice_theme_lean_price_groups( '<details class="jt72-group"><summary>כמה זמן לוקחים גירושין, לפי המסלול</summary><table><thead><tr><th scope="col">המסלול</th><th scope="col">הזמן</th><th scope="col">המקורות</th></tr></thead><tbody><tr><td>בהסכמה</td><td>חודש</td><td data-th="המקורות">חוק</td></tr></tbody></table></details>' );
+check( 3 === substr_count( $dur, '<th scope="col">' ) && 3 === substr_count( $dur, '<td' ), 'a table without jt72 source cells keeps its headers and its cells together' );
 $practice = (string) file_get_contents( dirname( __DIR__ ) . '/inc/practice-landing.php' );
 check( 1 === substr_count( $practice, "'link_hygiene'" ), 'exactly one page has the switch' );
 

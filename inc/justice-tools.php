@@ -1394,6 +1394,10 @@ function justice_tools_shortcode( $atts ): string {
 	}
 	$tool = justice_tools_tool( $name, $mode );
 	$reg  = justice_tools_registry();
+	// HAD-953: on the one page with link hygiene, the price list's other offices reach the browser without name or link.
+	if ( function_exists( 'justice_theme_lean_registry' ) ) {
+		$reg = justice_theme_lean_registry( $reg );
+	}
 	justice_tools_enqueue( $name );
 
 	$data = array();

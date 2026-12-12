@@ -72,6 +72,7 @@ jobs:
           python3 -m py_compile tools/justice_tools_family.py
           node tests/js/test-divorce-world.mjs
           php tests/test-divorce-world.php
+          php tests/test-page-link-hygiene.php
 
       - name: Test the inheritance wave (21.10.2026)
         run: |

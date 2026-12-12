@@ -39,7 +39,12 @@ function justice_theme_get_practice_landing_config( string $slug ): ?array {
 			// HAD-641 (31.10.2026 evening): the chapter "מה זה גירושין" with the statistics opens before the prices. Measured
 			// live after it: after the fifth section the card fell to 52% (desktop) / 49% (phone); after the fourth (the prices
 			// chapter, before the command center) it is back a bit above the middle, about 47% / 44%.
-			'midfold_after_sections' => 4,
+			// HAD-953 (Ben, 12.12.2026: "one dominant card, high"): her map card right after the opening chapter, before the
+			// urgent-steps chapter. The second full card that the page content carried at the top is removed in the content.
+			'midfold_after_sections' => 1,
+			// HAD-953: one link per address, nevo once, no competitor link or name, the tools' repeated lines once
+			// (inc/page-link-hygiene.php). This page only.
+			'link_hygiene'   => true,
 			'hide_signals'   => true,
 			'show_map'       => true,
 			'quick_path'     => array(
@@ -58,14 +63,9 @@ function justice_theme_get_practice_landing_config( string $slug ): ?array {
 				array( 'label' => 'גישור גירושין', 'url' => '/divorce-mediation/' ),
 				array( 'label' => 'אישור הסכם ברבנות', 'url' => '/rabbinical-agreement-approval/' ),
 			),
-			'supporting'     => array(
-				array( 'label' => 'הסכם גירושין: דוגמה להורדה', 'url' => '/free-divorce-agreement-template/' ),
-				array( 'label' => 'כמה עולה גירושין', 'url' => '/divorce-costs-2025/' ),
-				array( 'label' => 'מחשבון מזונות ילדים', 'url' => '/child-support/' ),
-				array( 'label' => 'משמורת ילדים: המדריך', 'url' => '/child-custody-guide/' ),
-				array( 'label' => 'גישור גירושין', 'url' => '/divorce-mediation/' ),
-				array( 'label' => 'אישור הסכם גירושין ברבנות', 'url' => '/rabbinical-agreement-approval/' ),
-			),
+			// HAD-953: the "מדריכים קשורים" box repeated the quick path and the body's links one for one; with one link per
+			// address it would print as plain words, so it is off on this page.
+			'supporting'     => array(),
 		),
 		'criminal-defense-attorney' => array(
 			'term_slug'      => 'criminal-law',

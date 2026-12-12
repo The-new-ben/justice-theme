@@ -68,6 +68,13 @@ if ( post_type_exists( 'articles' ) ) {
 
 	$articles = new WP_Query( $article_args );
 }
+// HAD-953 (Ben, 12.12.2026): one link per address, no competitor links or names, the tools' repeated lines once.
+// Only a page whose config says 'link_hygiene' (today /divorce-lawyer/); every other page renders as before.
+$justice_lean = ! empty( $config['link_hygiene'] ) && function_exists( 'justice_theme_link_hygiene' );
+if ( $justice_lean ) {
+	$GLOBALS['justice_theme_lean_page'] = true;
+	ob_start();
+}
 ?>
 
 <article <?php post_class( 'practice-landing legal-pillar' ); ?>>
@@ -358,3 +365,9 @@ if ( post_type_exists( 'articles' ) ) {
 	<?php endif; ?>
 
 </article>
+<?php
+if ( $justice_lean ) {
+	$justice_lean_html = (string) ob_get_clean();
+	unset( $GLOBALS['justice_theme_lean_page'] );
+	echo justice_theme_link_hygiene( $justice_lean_html, (string) wp_parse_url( get_permalink( $page_id ), PHP_URL_PATH ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+}

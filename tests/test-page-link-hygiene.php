@@ -62,6 +62,26 @@ check( 1 === substr_count( $out, $foot ), 'the tool footer line prints once' );
 check( false === strpos( $out, 'hidden style="margin:12px 24px 0 !important">נפתח' ) && false !== strpos( $out, 'data-jt-text="נפתח מקישור שיתוף' ), 'the share-link notice has its words only when shown' );
 check( false !== strpos( $out, '<script id="jt-link-hygiene">' ), 'the browser pass is printed with the page' );
 
+// HAD-953 (Ben, 12.12.2026): no link in a box the reader has to open; a sources box with one count line is that line.
+$box = '<article class="practice-landing"><details class="jt72-group" open><summary>אגרות</summary><table><tr><td><a href="https://www.gov.il/he/departments/rabbinical_courts">בתי הדין</a></td></tr></table></details>'
+	. '<table><tr id="jt72-row-lawyer_consult"><td class="jt72-c-item" data-th="הפריט">פגישת ייעוץ</td><td class="jt72-c-src"><details class="jt72-srcbox"><summary>3 מקורות</summary><ul class="jt72-srcs"><li>פרסום של משרד עורכי דין, נבדק 31.10.2026</li><li>פרסום של משרד עורכי דין, נבדק 31.10.2026</li><li>פרסום באתר מחירונים, נבדק 31.10.2026</li></ul></details></td></tr></table>'
+	. '<details><summary>עוד</summary><p><a href="/child-custody-guide/">משמורת</a> <a href="#mekorot">עוגן</a></p></details>'
+	. '<p><a href="https://www.gov.il/he/departments/rabbinical_courts">בתי הדין הרבניים</a></p></article>';
+$bo = justice_theme_link_hygiene( $box, '/divorce-lawyer/' );
+$bh = hrefs( $bo );
+check( 1 === count( preg_grep( '#rabbinical_courts#', $bh ) ) && false !== strpos( $bo, '<span class="jt-ref">בתי הדין</span>' ), 'an outside link inside an accordion is text; the open text keeps the one link' );
+check( in_array( '/child-custody-guide/', $bh, true ) && in_array( '#mekorot', $bh, true ), 'links to this site and anchors inside an accordion stay' );
+check( false === strpos( $bo, 'jt72-srcbox' ) && false !== strpos( $bo, '<span class="jt72-srcn">3 פרסומים, נבדקו 31.10.2026</span>' ), 'a price row shows its count line, not an accordion, and does not repeat the item name' );
+$GLOBALS['justice_theme_lean_page'] = true;
+$own = 0;
+foreach ( justice_theme_lean_market_sources( justice_theme_lean_registry( justice_tools_registry() ) ) as $s ) {
+	if ( false !== strpos( (string) ( $s['url'] ?? '' ), 'rotenberglaw' ) || false !== strpos( (string) ( $s['name_he'] ?? '' ), 'רוטנברג' ) ) {
+		$own++;
+	}
+}
+check( 0 === $own, "on the page, the price list does not repeat Maya's office row after row; her addresses are linked in the text" );
+unset( $GLOBALS['justice_theme_lean_page'] );
+
 // Off the switched page nothing changes.
 unset( $GLOBALS['justice_theme_lean_page'] );
 $reg = justice_tools_registry();

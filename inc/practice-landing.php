@@ -32,7 +32,9 @@ function justice_theme_get_practice_landing_config( string $slug ): ?array {
 			// promised "מומלץ" and "השוואת משרדים, מחירים", the two intents GSC shows owned by /the-recommended-family-lawyers/
 			// and /divorce-costs-2025/, and split the head term with them.
 			// HAD-539: the page is the divorce world: the lawyer, the costs, and every divorce tool and app in one place.
-			'summary'        => 'עורך דין גירושין: איך בוחרים ייצוג, כמה זה עולה, וכל כלי הגירושין בעמוד אחד: מחשבון מזונות, איזון משאבים, מחולל הסכם גירושין, לוח זמני שהות, מעקב תשלומים ומפת הדרכים, לצד תרגול הגישור.',
+			// HAD-953 (Ben, 12.12.2026, title "כמה עולה עורך דין לענייני גירושין?"): the hero line asks the page's question in
+			// plain words; the tools are named where they are, further down.
+			'summary'        => 'עורך דין גירושין: כמה עולה עורך דין לענייני גירושין, מה קובע את שכר הטרחה, ואיך בוחרים עורך דין לפי ניסיון ודירוג, מעבר למחיר.',
 			// HAD-539: Adv. Maya Rotenberg's premium card sat after the first section. HAD-616 (Ben, 31.10.2026: "clear, not
 			// overdone, a good place, a bit above the middle"): after the fourth section, right after the eight-tool command
 			// center and before "גירושין בישראל", at about 46% of the page with the calculator and the price list in.
@@ -41,7 +43,10 @@ function justice_theme_get_practice_landing_config( string $slug ): ?array {
 			// chapter, before the command center) it is back a bit above the middle, about 47% / 44%.
 			// HAD-953 (Ben, 12.12.2026: "one dominant card, high"): her map card right after the opening chapter, before the
 			// urgent-steps chapter. The second full card that the page content carried at the top is removed in the content.
-			'midfold_after_sections' => 1,
+			// HAD-953 (Ben, 12.12.2026 evening: "a bit higher still"): right after the opening paragraphs, before the first chapter.
+			'midfold_after_sections' => 0,
+			// HAD-953: no quick-path panel beside the heading; the page opens with its paragraphs.
+			'hero_panel'     => false,
 			// HAD-953: one link per address, nevo once, no competitor link or name, the tools' repeated lines once
 			// (inc/page-link-hygiene.php). This page only.
 			'link_hygiene'   => true,

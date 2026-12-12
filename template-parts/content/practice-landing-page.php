@@ -94,6 +94,10 @@ if ( $justice_lean ) {
 				</div>
 			</div>
 
+			<?php
+			// HAD-953 (Ben, 12.12.2026: the page opens with its text, not with a list of links): a config may turn the panel off.
+			if ( false !== ( $config['hero_panel'] ?? true ) ) :
+				?>
 			<aside class="legal-pillar-hero__panel" aria-label="<?php esc_attr_e( 'מסלול מהיר', 'justice-theme' ); ?>">
 				<strong><?php echo esc_html( $keyword ); ?></strong>
 				<ul>
@@ -115,6 +119,7 @@ if ( $justice_lean ) {
 					<?php endforeach; ?>
 				</ul>
 			</aside>
+			<?php endif; ?>
 		</div>
 	</section>
 
@@ -187,7 +192,7 @@ if ( $justice_lean ) {
 						$justice_body_html = justice_theme_inject_after_section(
 							$justice_body_html,
 							justice_theme_midfold_block_html( $term_slug, $title ),
-							isset( $config['midfold_after_sections'] ) ? max( 1, (int) $config['midfold_after_sections'] ) : 2
+							isset( $config['midfold_after_sections'] ) ? max( 0, (int) $config['midfold_after_sections'] ) : 2
 						);
 					}
 					echo $justice_body_html; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped

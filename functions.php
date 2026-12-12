@@ -69,6 +69,7 @@ $justice_theme_files = array(
 	'inc/article-archive-controls.php',
 	'inc/practice-landing.php',
 	'inc/page-link-hygiene.php',
+	'inc/divorce-district-map.php',
 	'inc/lead-spam-guard.php',
 	'inc/lead-ui.php',
 	'inc/lead-crm.php',

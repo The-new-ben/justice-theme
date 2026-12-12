@@ -73,6 +73,7 @@ jobs:
           node tests/js/test-divorce-world.mjs
           php tests/test-divorce-world.php
           php tests/test-page-link-hygiene.php
+          php tests/test-divorce-district-map.php
 
       - name: Test the inheritance wave (21.10.2026)
         run: |

@@ -97,6 +97,11 @@ foreach ( justice_theme_lean_market_sources( $lean ) as $s ) {
 check( 0 === count( preg_grep( '/סייג|מידרג|sayag|midrag|lawdin|חורף/u', $names ) ), 'on the page, the browser data names no other office' );
 unset( $GLOBALS['justice_theme_lean_page'] );
 
+/* ---------- HAD-953: price groups print one source line, the main ones are open tables ---------- */
+$pg = justice_theme_lean_price_groups( '<details class="jt72-group" open><summary><span class="jt72-kind">רשמי</span> אגרות בית הדין הרבני <small>(2)</small></summary><table><thead><tr><th scope="col">הפריט</th><th scope="col">הסכום</th><th scope="col">המקור</th><th scope="col">נבדק</th></tr></thead><tbody><tr><td class="jt72-c-item">תביעת גירושין</td><td class="jt72-c-amt">457</td><td class="jt72-c-src" data-th="המקור"><span class="jt-ref">תקנות הדיינים (אגרות)</span>, התוספת</td><td class="jt72-c-date">14.10.2026</td></tr><tr><td class="jt72-c-item">תביעה רכושית</td><td class="jt72-c-amt">596</td><td class="jt72-c-src" data-th="המקור"><span class="jt-ref">תקנות הדיינים (אגרות)</span>, פרט 3</td><td class="jt72-c-date">14.10.2026</td></tr></tbody></table></details><details class="jt72-group"><summary><span class="jt72-kind">שוק</span> טוען רבני <small>(2)</small></summary><table><tbody><tr><td class="jt72-c-item">ליווי</td><td class="jt72-c-amt">6,000; <small>אמצע: 9,000</small></td><td class="jt72-c-src"><span class="jt72-srcn">2 פרסומים, נבדקו 31.10.2026</span></td><td class="jt72-c-date">31.10.2026</td></tr></tbody></table></details>' );
+check( false === strpos( $pg, 'jt72-c-src' ) && false === strpos( $pg, '<th scope="col">המקור</th>' ) && 1 === substr_count( $pg, '<p class="jt72-src">המקור: תקנות הדיינים (אגרות). נבדק 14.10.2026.</p>' ), 'a price group prints its source once, under the table, not on every row' );
+check( false !== strpos( $pg, 'jt72-group--flat' ) && 1 === substr_count( $pg, '<details' ) && false !== strpos( $pg, '2 פרסומים של משרדים, מגשרים ומחירונים' ) && false !== strpos( $pg, 'חציון הפרסומים: 9,000' ), 'the main group is an open table, a minor one stays closed with one count line, and the middle is named the median' );
+
 $practice = (string) file_get_contents( dirname( __DIR__ ) . '/inc/practice-landing.php' );
 check( 1 === substr_count( $practice, "'link_hygiene'" ), 'exactly one page has the switch' );
 

@@ -262,6 +262,72 @@ function justice_theme_lean_combined_sources( array $items ): string {
  * @param string $self_path The page path, e.g. /divorce-lawyer/.
  */
 /**
+ * HAD-953 (Ben, 12.12.2026, "link after link"): the price list prints its sources once per group, under the table, not
+ * in a column on every row; the three main groups (the two courts' fees and the lawyers' fees) are open tables, not
+ * accordions; and the market "אמצע" is named for what it is, the median of the publications' midpoints
+ * (machshevon-engine.js, mgMarket).
+ *
+ * @param string $html Part of the page.
+ * @return string
+ */
+function justice_theme_lean_price_groups( string $html ): string {
+	if ( false === strpos( $html, 'jt72-group' ) ) {
+		return $html;
+	}
+	$html = str_replace( '<small>אמצע: ', '<small>חציון הפרסומים: ', $html );
+	$flat = array( 'אגרות בית הדין הרבני', 'אגרות בית המשפט לענייני משפחה', 'שכר טרחה של עורכי דין לגירושין ולדיני משפחה' );
+	return (string) preg_replace_callback(
+		'#<details class="jt72-group"( open)?><summary>(.*?)</summary>(.*?)</details>#s',
+		static function ( $g ) use ( $flat ) {
+			$body  = $g[3];
+			$names = array();
+			$dates = array();
+			$count = 0;
+			if ( preg_match_all( '#<td class="jt72-c-src"[^>]*>(.*?)</td>#s', $body, $cells ) ) {
+				foreach ( $cells[1] as $cell ) {
+					$text = trim( (string) preg_replace( '/\s+/u', ' ', wp_strip_all_tags( $cell ) ) );
+					if ( preg_match( '/^(?:ועוד )?(\d+|אחד) פרסומים?|^פרסום אחד/u', $text, $c ) ) {
+						$count += ctype_digit( (string) ( $c[1] ?? '' ) ) ? (int) $c[1] : 1;
+						continue;
+					}
+					$name = trim( (string) preg_replace( '/,.*$/u', '', $text ) );
+					if ( '' !== $name ) {
+						$names[ $name ] = 1;
+					}
+				}
+			}
+			if ( preg_match_all( '#<td class="jt72-c-date"[^>]*>([^<]*)</td>#', $body, $d ) ) {
+				foreach ( $d[1] as $one ) {
+					if ( '' !== trim( $one ) ) {
+						$dates[ trim( $one ) ] = 1;
+					}
+				}
+			}
+			$body = (string) preg_replace( '#<th scope="col">(?:המקור|המקורות|נבדק)</th>#u', '', $body );
+			$body = (string) preg_replace( '#<td class="jt72-c-(?:src|date)"[^>]*>.*?</td>#s', '', $body );
+			$src  = array();
+			if ( $names ) {
+				$src[] = implode( '; ', array_keys( $names ) );
+			}
+			if ( $count > 0 ) {
+				$src[] = $count . ' פרסומים של משרדים, מגשרים ומחירונים';
+			}
+			$line = '';
+			if ( $src ) {
+				$dl   = array_keys( $dates );
+				$line = '<p class="jt72-src">המקור: ' . implode( '; ', $src ) . '.' . ( $dl ? ' ' . ( 1 === count( $dl ) ? 'נבדק ' . $dl[0] : 'נבדק ' . implode( ' ו-', $dl ) ) . '.' : '' ) . '</p>';
+			}
+			$title = trim( wp_strip_all_tags( (string) preg_replace( '#<span class="jt72-kind[^"]*">.*?</span>|<small>.*?</small>#s', '', $g[2] ) ) );
+			if ( in_array( $title, $flat, true ) ) {
+				return '<div class="jt72-group jt72-group--flat"><p class="jt72-group__title">' . $g[2] . '</p>' . $body . $line . '</div>';
+			}
+			return '<details class="jt72-group"' . $g[1] . '><summary>' . $g[2] . '</summary>' . $body . $line . '</details>';
+		},
+		$html
+	);
+}
+
+/**
  * HAD-953 (Ben, 12.12.2026): no outside link hides in a box the reader has to open (a <details> accordion). Such a link
  * becomes a plain citation; the address keeps its one link where the page's open text or the sources chapter names it.
  * Links to this site and in-page anchors are left alone.
@@ -392,6 +458,7 @@ function justice_theme_link_hygiene( string $html, string $self_path ): string {
 		);
 		// HAD-953: a sources box left with one line ("8 פרסומים, נבדקו ...") is printed as that line, not as an accordion.
 		$part = (string) preg_replace( '#<details class="jt72-srcbox"><summary>[^<]*</summary><ul class="jt72-srcs"><li>((?:(?!</li>).)*)</li></ul></details>#s', '<span class="jt72-srcn">$1</span>', $part );
+		$part = justice_theme_lean_price_groups( $part );
 		$part = justice_theme_lean_unlink_in_boxes( $part );
 		$parts[ $i ] = $part;
 	}
@@ -457,5 +524,9 @@ function justice_theme_link_hygiene_script( array $rules ): string {
 		. 'function words(){var N=root.querySelectorAll("[data-jtool-shared][data-jt-text]");for(var i=0;i<N.length;i++){if(!N[i].hidden&&!N[i].textContent)N[i].textContent=N[i].getAttribute("data-jt-text")}}'
 		. 'new MutationObserver(function(m){var c=false;for(var i=0;i<m.length;i++){if(m[i].type==="childList")c=true}if(c)later();words()}).observe(root,{childList:true,subtree:true,attributes:true,attributeFilter:["hidden"]});'
 		. 'if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",function(){pass();words()});else{pass();words()}})();';
-	return '<script id="jt-link-hygiene">' . $js . '</script>';
+	$css = 'article.practice-landing .jt-ref{text-decoration:none!important;color:inherit!important;border:0!important;background:none!important;cursor:text}'
+		. 'article.practice-landing .jt72-src{font-size:.92em;color:#3d4a5c;margin:6px 0 16px}'
+		. 'article.practice-landing .jt72-group__title{font-weight:800;margin:18px 0 6px}'
+		. 'article.practice-landing .jt72-srcn{font-size:.92em}';
+	return '<style id="jt-lean-css">' . $css . '</style><script id="jt-link-hygiene">' . $js . '</script>';
 }

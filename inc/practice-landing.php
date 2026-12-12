@@ -32,9 +32,10 @@ function justice_theme_get_practice_landing_config( string $slug ): ?array {
 			// promised "מומלץ" and "השוואת משרדים, מחירים", the two intents GSC shows owned by /the-recommended-family-lawyers/
 			// and /divorce-costs-2025/, and split the head term with them.
 			// HAD-539: the page is the divorce world: the lawyer, the costs, and every divorce tool and app in one place.
-			// HAD-953 (Ben, 12.12.2026, title "כמה עולה עורך דין לענייני גירושין?"): the hero line asks the page's question in
-			// plain words; the tools are named where they are, further down.
-			'summary'        => 'עורך דין גירושין: כמה עולה עורך דין לענייני גירושין, מה קובע את שכר הטרחה, ואיך בוחרים עורך דין לפי ניסיון ודירוג, מעבר למחיר.',
+			// HAD-953 (Ben, 12.12.2026): the hero line asks the page's question once, in the heading's own words; the tools are
+			// named where they are, further down; the two buttons follow Maya's card, not the heading.
+			'summary'        => 'כמה עולה עורך דין גירושין, מה קובע את שכר הטרחה, ואיך בוחרים לפי ניסיון ודירוג, מעבר למחיר.',
+			'hero_actions'   => 'after_card',
 			// HAD-539: Adv. Maya Rotenberg's premium card sat after the first section. HAD-616 (Ben, 31.10.2026: "clear, not
 			// overdone, a good place, a bit above the middle"): after the fourth section, right after the eight-tool command
 			// center and before "גירושין בישראל", at about 46% of the page with the calculator and the price list in.

@@ -87,7 +87,7 @@ check( 'https://jus-tice.co.il/family-law/ עורך דין לענייני משפ
 
 /* ---------- The hero line and the reviewed-by line ---------- */
 $cfg = justice_theme_get_practice_landing_config( 'divorce-lawyer' );
-check( is_array( $cfg ) && 0 === strpos( $cfg['summary'], 'עורך דין גירושין:' ) && false === strpos( $cfg['summary'], 'מומלץ' ) && false === strpos( $cfg['summary'], 'השוואת משרדים' ), 'hero line: the head phrase first, no "מומלץ", no office comparison' );
+check( is_array( $cfg ) && 0 === strpos( $cfg['summary'], 'כמה עולה עורך דין גירושין,' ) && false === strpos( $cfg['summary'], 'מומלץ' ) && false === strpos( $cfg['summary'], 'השוואת משרדים' ), 'hero line: the page question with the head phrase in its first words (HAD-953), no "מומלץ", no office comparison' );
 check( 'advocate-maya-rotenberg' === $cfg['featured_lawyer'] && 'עו"ד מאיה רוטנברג' === $cfg['reviewed_by'], 'Maya stays the featured lawyer and the reviewer' );
 check( array() === justice_theme_practice_landing_team_parts( '<p>טקסט שנבדק</p>' ), 'a page without team content keeps the full reviewed-by line' );
 check( array( 'המחשבון והתשובה שמעליו', 'השאלות הנפוצות' ) === justice_theme_practice_landing_team_parts( '[justice_tool name="gerushin" mode="lawyer"]<section class="jt-team-block jt-head-faq">' ), 'tool and team FAQ are both named' );

@@ -86,12 +86,24 @@ if ( $justice_lean ) {
 				<?php if ( $summary ) : ?>
 					<p><?php echo esc_html( wp_strip_all_tags( $summary ) ); ?></p>
 				<?php endif; ?>
+				<?php
+				// HAD-953 (Ben, 12.12.2026): nothing to click between the heading and the opening paragraphs; with
+				// 'hero_actions' => 'after_card' the same two buttons follow the featured lawyer's card instead.
+				$justice_actions_after_card = 'after_card' === ( $config['hero_actions'] ?? '' );
+				ob_start();
+				?>
 				<div class="legal-pillar-hero__actions">
 					<a class="button button--gold" href="#practice-lead-form"><?php esc_html_e( 'קבלת הכוונה ראשונית', 'justice-theme' ); ?></a>
 					<?php if ( $has_area_lawyers ) : ?>
 					<a class="button button--ghost" href="<?php echo esc_url( $lawyer_url ); ?>"><?php esc_html_e( 'חיפוש עורכי דין בתחום', 'justice-theme' ); ?></a>
 					<?php endif; ?>
 				</div>
+				<?php
+				$justice_hero_actions = (string) ob_get_clean();
+				if ( ! $justice_actions_after_card ) {
+					echo $justice_hero_actions; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+				}
+				?>
 			</div>
 
 			<?php
@@ -191,7 +203,7 @@ if ( $justice_lean ) {
 					if ( function_exists( 'justice_theme_inject_after_section' ) && function_exists( 'justice_theme_midfold_block_html' ) ) {
 						$justice_body_html = justice_theme_inject_after_section(
 							$justice_body_html,
-							justice_theme_midfold_block_html( $term_slug, $title ),
+							justice_theme_midfold_block_html( $term_slug, $title ) . ( $justice_actions_after_card ? $justice_hero_actions : '' ),
 							isset( $config['midfold_after_sections'] ) ? max( 0, (int) $config['midfold_after_sections'] ) : 2
 						);
 					}

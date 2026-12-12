@@ -535,6 +535,11 @@ function justice_theme_link_hygiene_script( array $rules ): string {
 	$css = 'article.practice-landing .jt-ref{text-decoration:none!important;color:inherit!important;border:0!important;background:none!important;cursor:text}'
 		. 'article.practice-landing .jt72-src{font-size:.92em;color:#3d4a5c;margin:6px 0 16px}'
 		. 'article.practice-landing .jt72-group__title{font-weight:800;margin:18px 0 6px}'
-		. 'article.practice-landing .jt72-srcn{font-size:.92em}';
+		. 'article.practice-landing .jt72-srcn{font-size:.92em}'
+		// HAD-953: on a phone each cell drew its own bottom border, which read as a line under "חציון" and "ועוד מע"מ";
+		// the row keeps one line, and a long note wraps instead of running past the edge.
+		. '@media (max-width:760px){article.practice-landing .jt72-price td{border-bottom:0!important;max-width:100%;min-width:0}'
+		. 'article.practice-landing .jt72-price tr{white-space:normal!important}'
+		. 'article.practice-landing .jt72-price td small{white-space:normal!important;overflow-wrap:anywhere}}';
 	return '<style id="jt-lean-css">' . $css . '</style><script id="jt-link-hygiene">' . $js . '</script>';
 }

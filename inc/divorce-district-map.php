@@ -86,6 +86,140 @@ function justice_divorce_nafot_n( int $n ): string {
 	return number_format( $n, 0, '.', ',' );
 }
 
+/** A share as a percent with one decimal. */
+function justice_divorce_pct( int $part, int $whole ): string {
+	return number_format( 100 * $part / $whole, 1, '.', ',' ) . '%';
+}
+
+/**
+ * Lawyers who were members of the Israel Bar, by Bar district, August 2019: the latest official breakdown found.
+ * Source: State Comptroller, annual report 70B (2020), chapter on the Israel Bar Association, page 2066, chart 2,
+ * "on the Bar's data". The six bars add up to 68,442; the report's text says "about 68,500".
+ */
+function justice_divorce_lawyers_2019(): array {
+	return array(
+		'תל אביב' => 26596,
+		'מרכז'    => 17964,
+		'חיפה'    => 9369,
+		'ירושלים' => 7170,
+		'דרום'    => 4067,
+		'צפון'    => 3276,
+	);
+}
+
+/** Sub-district to district (Central Bureau of Statistics districts). Judea and Samaria has no Bar district. */
+function justice_divorce_nafa_district(): array {
+	return array(
+		'ירושלים'       => 'ירושלים',
+		'צפת'           => 'צפון',
+		'כנרת'          => 'צפון',
+		'עפולה'         => 'צפון',
+		'נצרת'          => 'צפון',
+		'עכו'           => 'צפון',
+		'גולן'          => 'צפון',
+		'חיפה'          => 'חיפה',
+		'חדרה'          => 'חיפה',
+		'השרון'         => 'מרכז',
+		'פתח תקווה'     => 'מרכז',
+		'רמלה'          => 'מרכז',
+		'רחובות'        => 'מרכז',
+		'תל אביב'       => 'תל אביב',
+		'רמת גן'        => 'תל אביב',
+		'חולון'         => 'תל אביב',
+		'אשקלון'        => 'דרום',
+		'באר שבע'       => 'דרום',
+		'יהודה ושומרון' => '',
+	);
+}
+
+/** Couples divorced in 2025 by district: the sums of the sub-districts. */
+function justice_divorce_district_sums( array $rows ): array {
+	$map                  = justice_divorce_nafa_district();
+	$out                  = array_fill_keys( array_keys( justice_divorce_lawyers_2019() ), 0 );
+	$out['יהודה ושומרון'] = 0;
+	foreach ( $rows as $r ) {
+		$d = $map[ $r['name'] ];
+		$out[ '' === $d ? 'יהודה ושומרון' : $d ] += $r['sum'];
+	}
+	return $out;
+}
+
+/** Files opened in the rabbinical courts in 2025 (data.gov.il dataset 865, updated 22.2.2026). */
+function justice_divorce_files_2025(): array {
+	return array(
+		'גירושין'              => 3718,
+		'בקשה משותפת לגירושין' => 5326,
+		'אישור הסכם גירושין'   => 5363,
+	);
+}
+
+/** Lawyers against divorces by district: two bars per district, a table, the caveats, files opened, the rate. */
+function justice_divorce_districts_html( array $rows ): string {
+	$total   = justice_divorce_nafot_total();
+	$lawyers = justice_divorce_lawyers_2019();
+	$lt      = array_sum( $lawyers );
+	$sums    = justice_divorce_district_sums( $rows );
+	$ratio   = array();
+	foreach ( $lawyers as $d => $n ) {
+		$ratio[ $d ] = (int) round( 1000 * $sums[ $d ] / $n );
+	}
+	arsort( $ratio );
+
+	$scale = 50.0;
+	$bars  = '';
+	$trs   = '';
+	foreach ( array_keys( $ratio ) as $d ) {
+		$g_txt = justice_divorce_pct( $sums[ $d ], $total );
+		$l_txt = justice_divorce_pct( $lawyers[ $d ], $lt );
+		$g_w   = round( 100 * ( 100 * $sums[ $d ] / $total ) / $scale, 1 );
+		$l_w   = round( 100 * ( 100 * $lawyers[ $d ] / $lt ) / $scale, 1 );
+		$g_tip = 'מחוז ' . $d . ': ' . justice_divorce_nafot_n( $sums[ $d ] ) . ' זוגות התגרשו ב-2025, ' . $g_txt . ' מהגירושין בארץ';
+		$l_tip = 'מחוז ' . $d . ': ' . justice_divorce_nafot_n( $lawyers[ $d ] ) . ' עורכי דין רשומים באוגוסט 2019, ' . $l_txt . ' מעורכי הדין';
+		$bars .= '<li><span class="jt-mahoz__name">' . esc_html( $d ) . '</span>'
+			. '<span class="jt-mahoz__track" title="' . esc_html( $g_tip ) . '"><span class="jt-mahoz__fill jt-mahoz__fill--g" style="width:' . $g_w . '%"></span><span class="jt-mahoz__val">' . esc_html( $g_txt ) . '</span></span>'
+			. '<span class="jt-mahoz__track" title="' . esc_html( $l_tip ) . '"><span class="jt-mahoz__fill jt-mahoz__fill--l" style="width:' . $l_w . '%"></span><span class="jt-mahoz__val">' . esc_html( $l_txt ) . '</span></span></li>';
+		$trs  .= '<tr><th scope="row">' . esc_html( $d ) . '</th><td>' . esc_html( justice_divorce_nafot_n( $ratio[ $d ] ) ) . '</td><td>' . esc_html( justice_divorce_nafot_n( $sums[ $d ] ) ) . '</td><td>' . esc_html( $g_txt ) . '</td><td>' . esc_html( justice_divorce_nafot_n( $lawyers[ $d ] ) ) . '</td><td>' . esc_html( $l_txt ) . '</td></tr>';
+	}
+	$js   = $sums['יהודה ושומרון'];
+	$un   = justice_divorce_nafot_unassigned();
+	$trs .= '<tr><th scope="row">יהודה ושומרון</th><td></td><td>' . esc_html( justice_divorce_nafot_n( $js ) ) . '</td><td>' . esc_html( justice_divorce_pct( $js, $total ) ) . '</td><td colspan="2" class="jt-mahoz__note">אין מחוז נפרד בנתוני הלשכה</td></tr>';
+	$trs .= '<tr><th scope="row">לא שויכו לנפה</th><td></td><td>' . esc_html( justice_divorce_nafot_n( $un ) ) . '</td><td>' . esc_html( justice_divorce_pct( $un, $total ) ) . '</td><td colspan="2" class="jt-mahoz__note">יישובים קטנים שבתי הדין לא פירטו בנפרד</td></tr>';
+
+	$keys  = array_keys( $ratio );
+	$hi    = $keys[0];
+	$lo    = $keys[ count( $keys ) - 1 ];
+	$all   = (int) round( 1000 * $total / $lt );
+	$files = justice_divorce_files_2025();
+
+	$css = '.jt-mahoz{margin:2rem 0 0}.jt-mahoz ol{list-style:none;margin:0;padding:0}'
+		. '.jt-mahoz ol li{display:grid;grid-template-columns:4.5rem 1fr;column-gap:.5rem;row-gap:2px;margin:0 0 .6rem}'
+		. '.jt-mahoz__name{grid-row:1/3;align-self:center;font-weight:700;font-size:.9375rem}'
+		. '.jt-mahoz__track{display:flex;align-items:center;gap:.35rem;min-height:14px}'
+		. '.jt-mahoz__fill{display:block;height:12px;border-start-end-radius:4px;border-end-end-radius:4px}'
+		. '.jt-mahoz__fill--g{background:#2F64A3}.jt-mahoz__fill--l{background:#7B8794}'
+		. '.jt-mahoz__val{font-size:.8125rem;font-variant-numeric:tabular-nums;white-space:nowrap}'
+		. '.jt-mahoz__key{display:flex;flex-wrap:wrap;gap:.25rem 1rem;list-style:none;margin:.5rem 0 0;padding:0;font-size:.875rem}'
+		. '.jt-mahoz__key li{display:flex;align-items:center;gap:.35rem}.jt-mahoz__key i{display:inline-block;width:14px;height:10px;border-radius:2px}'
+		. '.jt-mahoz th,.jt-mahoz td{padding:.4rem .3rem}.jt-mahoz thead th{font-size:.8125rem}.jt-mahoz td{font-variant-numeric:tabular-nums;white-space:nowrap}.jt-mahoz td.jt-mahoz__note{white-space:normal;color:#4E5D6C;font-size:.875rem}';
+
+	$h  = '<div class="jt-mahoz"><style>' . $css . '</style>';
+	$h .= '<h3 id="orchei-din-mul-gerushin">עורכי דין מול גירושין: כמה זוגות מתגרשים לכל אלף עורכי דין בכל מחוז</h3>';
+	$h .= '<p>לכל מחוז שני פסים. הפס הכחול הוא החלק של המחוז מכל הזוגות שהתגרשו ב-2025, והפס האפור הוא החלק שלו מכל עורכי הדין הרשומים בלשכה. כשהפס הכחול ארוך מהאפור, מתגרשים במחוז יותר זוגות ביחס למספר עורכי הדין הרשומים בו.</p>';
+	$h .= '<figure><ol aria-label="חלק המחוז מהגירושין ומעורכי הדין">' . $bars . '</ol>';
+	$h .= '<ul class="jt-mahoz__key" aria-label="מקרא"><li><i style="background:#2F64A3"></i>חלק מהזוגות שהתגרשו, 2025</li><li><i style="background:#7B8794"></i>חלק מעורכי הדין הרשומים, אוגוסט 2019</li></ul>';
+	$h .= '<figcaption>מקורות: עורכי הדין לפי <a href="https://library.mevaker.gov.il/sites/DigitalLibrary/Documents/2020/70b/2020-70b-402-Lishka.pdf">דוח מבקר המדינה 70ב, הפרק על לשכת עורכי הדין</a>, תרשים 2, לפי נתוני הלשכה מאוגוסט 2019; הגירושין לפי מאגר 863 של הנהלת בתי הדין הרבניים. נבדק 12.12.2026.</figcaption></figure>';
+	$h .= '<div class="jt-nafot__wrap"><table><caption>זוגות שהתגרשו ועורכי דין רשומים, לפי מחוז</caption><thead><tr><th scope="col">מחוז</th><th scope="col">זוגות לכל 1,000 עורכי דין</th><th scope="col">זוגות שהתגרשו, 2025</th><th scope="col">מכלל הגירושין</th><th scope="col">עורכי דין רשומים, 2019</th><th scope="col">מכלל עורכי הדין</th></tr></thead><tbody>' . $trs . '</tbody>';
+	$h .= '<tfoot><tr><th scope="row">סך הכול</th><td>' . esc_html( justice_divorce_nafot_n( $all ) ) . '</td><td>' . esc_html( justice_divorce_nafot_n( $total ) ) . '</td><td>100%</td><td>' . esc_html( justice_divorce_nafot_n( $lt ) ) . '</td><td>100%</td></tr></tfoot></table></div>';
+	$h .= '<p>במחוז ' . esc_html( $hi ) . ' התגרשו ב-2025 כ-' . esc_html( justice_divorce_nafot_n( $ratio[ $hi ] ) ) . ' זוגות לכל 1,000 עורכי דין רשומים, ובמחוז ' . esc_html( $lo ) . ' כ-' . esc_html( justice_divorce_nafot_n( $ratio[ $lo ] ) ) . ' בלבד. בארץ כולה היחס הוא כ-' . esc_html( justice_divorce_nafot_n( $all ) ) . ' זוגות לכל 1,000 עורכי דין.</p>';
+	$h .= '<p>הספירה כוללת את כל עורכי הדין הרשומים במחוז בכל התחומים, ולא רק מי שעובד כעו"ד לגירושין; על מספר עורכי הדין לענייני משפחה בכל מחוז לא מצאנו נתון רשמי. עורך דין נספר במחוז שבו הוא רשום בלשכה ולא לפי מקום המגורים של לקוחותיו, וזוג רשאי לבחור עורך דין ממחוז אחר. הגירושין הם של זוגות יהודים שהתגרשו בבתי הדין הרבניים, ונתוני עורכי הדין הם מאוגוסט 2019, שש שנים לפני נתוני הגירושין, ולכן היחס הוא בקירוב. מחוזות הלשכה בנויים לפי מחוזות בתי המשפט והנפות לפי חלוקת הלמ"ס, כך שהגבולות קרובים אבל אינם זהים, ובנתוני הלשכה אין מחוז נפרד ליהודה ושומרון.</p>';
+	$h .= '<h4>תיקי גירושין מול זוגות שהתגרשו</h4>';
+	$h .= '<p>ב-2025 נפתחו בבתי הדין הרבניים ' . esc_html( justice_divorce_nafot_n( $files['גירושין'] ) ) . ' תיקי גירושין, ' . esc_html( justice_divorce_nafot_n( $files['בקשה משותפת לגירושין'] ) ) . ' בקשות משותפות לגירושין ו-' . esc_html( justice_divorce_nafot_n( $files['אישור הסכם גירושין'] ) ) . ' בקשות לאישור הסכם גירושין, ובאותה שנה התגרשו בהם ' . esc_html( justice_divorce_nafot_n( $total ) ) . ' זוגות. אי אפשר לחסר את המספרים זה מזה, כי לאותו זוג יכולים להיפתח כמה תיקים, ותיק שנפתח בשנה אחת יכול להסתיים בגט בשנה אחרת או בשלום בית. לפי בית דין אזורי לא מצאנו פרסום פתוח של התיקים שנפתחו. המקור: <a href="https://data.gov.il/dataset/865">מאגר 865 של הנהלת בתי הדין הרבניים</a>, עודכן 22.2.2026, נבדק 12.12.2026.</p>';
+	$h .= '<h4>מהו אחוז הגירושין בישראל?</h4>';
+	$h .= '<p>לשנת 2026 לא מצאנו נתון רשמי. הנתון הרשמי האחרון הוא לשנת 2024: לפי הלמ"ס התגרשו 8.8 מכל 1,000 נשואים ונשואות בני 15 ומעלה, כלומר פחות מאחוז אחד מהנשואים בשנה אחת (<a href="https://www.cbs.gov.il/he/publications/LochutTlushim/2025/divorce_all.pdf">הלמ"ס, גירושין: נתונים נבחרים לפי דת</a>, פורסם 15.9.2026, נבדק 12.12.2026).</p>';
+	$h .= '</div>';
+	return $h;
+}
+
 /** The block. */
 function justice_divorce_nafot_shortcode( $atts = array() ): string {
 	$rows = array();
@@ -150,7 +284,7 @@ function justice_divorce_nafot_shortcode( $atts = array() ): string {
 			$towns[] = $t . ' ' . justice_divorce_nafot_n( $n );
 		}
 		$name = 'יהודה ושומרון' === $r['name'] ? 'יהודה ושומרון (שלוש נפות)' : $r['name'];
-		$trs .= '<tr><th scope="row">' . esc_html( $name ) . '</th><td>' . esc_html( justice_divorce_nafot_n( $r['sum'] ) ) . '</td><td class="jt-nafot__towns">' . esc_html( implode( ', ', $towns ) ) . '</td></tr>';
+		$trs .= '<tr><th scope="row">' . esc_html( $name ) . '</th><td>' . esc_html( justice_divorce_nafot_n( $r['sum'] ) ) . '</td><td class="jt-nafot__pc">' . esc_html( justice_divorce_pct( $r['sum'], justice_divorce_nafot_total() ) ) . '</td><td class="jt-nafot__towns">' . esc_html( implode( ', ', $towns ) ) . '</td></tr>';
 	}
 
 	$css = '.jt-nafot{margin:1.5rem 0;color:#1E2A36;font-family:"Assistant","Heebo",system-ui,sans-serif}'
@@ -164,7 +298,7 @@ function justice_divorce_nafot_shortcode( $atts = array() ): string {
 		. '.jt-nafot caption{text-align:right;font-weight:700;margin-bottom:.4rem}'
 		. '.jt-nafot th,.jt-nafot td{border-bottom:1px solid #D9E3EC;padding:.45rem .5rem;text-align:right;vertical-align:top}'
 		. '.jt-nafot thead th{color:#4E5D6C;font-weight:600;font-size:.875rem}.jt-nafot td:nth-child(2){font-variant-numeric:tabular-nums;font-weight:700;white-space:nowrap}'
-		. '.jt-nafot__towns{color:#4E5D6C;font-size:.875rem}.jt-nafot tfoot th,.jt-nafot tfoot td{font-weight:700;border-bottom:0}';
+		. '.jt-nafot__pc{font-variant-numeric:tabular-nums;white-space:nowrap}.jt-nafot__towns{color:#4E5D6C;font-size:.875rem}.jt-nafot tfoot th,.jt-nafot tfoot td{font-weight:700;border-bottom:0}';
 
 	$total = justice_divorce_nafot_total();
 	$un    = justice_divorce_nafot_unassigned();
@@ -175,10 +309,10 @@ function justice_divorce_nafot_shortcode( $atts = array() ): string {
 	$h .= '<figure><svg viewBox="0 0 ' . $vw . ' ' . $vh . '" role="img" aria-labelledby="jt-nafot-title jt-nafot-desc" xmlns="http://www.w3.org/2000/svg"><title id="jt-nafot-title">זוגות שהתגרשו בבית הדין הרבני ב-2025, לפי נפה</title><desc id="jt-nafot-desc">משבצת לכל נפה, מסודרת בערך לפי מקומה בארץ. הנתונים המלאים בטבלה שמתחת למפה.</desc>' . $tiles . '</svg>';
 	$h .= '<ul class="jt-nafot__legend" aria-label="מקרא: זוגות שהתגרשו">' . $legend . '</ul>';
 	$h .= '<figcaption>מקור: הנהלת בתי הדין הרבניים, <a href="https://data.gov.il/dataset/863">מאגר 863 ב-data.gov.il</a>, עודכן 17.2.2026, נבדק 12.12.2026. השיוך לנפה לפי רשימת היישובים של רשות האוכלוסין וההגירה.</figcaption></figure>';
-	$h .= '<div class="jt-nafot__wrap"><table><caption>זוגות שהתגרשו בבית הדין הרבני ב-2025, לפי נפה</caption><thead><tr><th scope="col">נפה</th><th scope="col">זוגות</th><th scope="col">הערים והיישובים שנספרו</th></tr></thead><tbody>' . $trs . '</tbody>';
-	$h .= '<tfoot><tr><th scope="row">לא שויכו לנפה</th><td>' . esc_html( justice_divorce_nafot_n( $un ) ) . '</td><td class="jt-nafot__towns">יישובים קטנים שבתי הדין לא פירטו בנפרד, ואפרתה</td></tr><tr><th scope="row">סך הכול בארץ</th><td>' . esc_html( justice_divorce_nafot_n( $total ) ) . '</td><td></td></tr></tfoot></table></div>';
+	$h .= '<div class="jt-nafot__wrap"><table><caption>זוגות שהתגרשו בבית הדין הרבני ב-2025, לפי נפה</caption><thead><tr><th scope="col">נפה</th><th scope="col">זוגות</th><th scope="col">אחוז מכלל הארץ</th><th scope="col">הערים והיישובים שנספרו</th></tr></thead><tbody>' . $trs . '</tbody>';
+	$h .= '<tfoot><tr><th scope="row">לא שויכו לנפה</th><td>' . esc_html( justice_divorce_nafot_n( $un ) ) . '</td><td class="jt-nafot__pc">' . esc_html( justice_divorce_pct( $un, $total ) ) . '</td><td class="jt-nafot__towns">יישובים קטנים שבתי הדין לא פירטו בנפרד, ואפרתה</td></tr><tr><th scope="row">סך הכול בארץ</th><td>' . esc_html( justice_divorce_nafot_n( $total ) ) . '</td><td class="jt-nafot__pc">100%</td><td></td></tr></tfoot></table></div>';
 	$h .= '<p>מתוך ' . esc_html( justice_divorce_nafot_n( $total ) ) . ' הזוגות, ' . esc_html( justice_divorce_nafot_n( $un ) ) . ' לא שויכו לנפה, רובם מיישובים קטנים שבתי הדין הרבניים לא פירטו בנפרד. גירושין של זוגות שאינם יהודים אינם נספרים כאן, ולכן בנפות עם רוב ערבי, כמו נצרת ועכו, המספר מציג רק חלק מהתמונה.</p>';
-	$h .= '<h4>כמה עורכי דין לענייני משפחה יש בכל אזור</h4><p>לא מצאנו נתון רשמי על מספר עורכי הדין לענייני משפחה בכל נפה או מחוז. לשכת עורכי הדין מחולקת למחוזות, אבל לא מצאנו פרסום פתוח של מספר החברים בכל מחוז לפי תחום עיסוק.</p>';
+	$h .= justice_divorce_districts_html( $rows );
 	$h .= '</section>';
 	return $h;
 }

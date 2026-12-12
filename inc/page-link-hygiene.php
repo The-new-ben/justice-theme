@@ -115,7 +115,9 @@ function justice_theme_lean_registry( array $reg ): array {
 	$fix = static function ( array $sources ): array {
 		foreach ( $sources as $i => $s ) {
 			$h = justice_theme_lean_host( (string) ( $s['url'] ?? '' ) );
-			if ( '' === $h || justice_theme_lean_is_own_or_official( $h ) ) {
+			// HAD-953 (Ben, 12.12.2026, "no spam"): her own price lists are counted like the rest; each of her addresses is
+			// linked once in the page's own text, not in every row of the table.
+			if ( '' === $h || ( justice_theme_lean_is_own_or_official( $h ) && 'rotenberglaw.co.il' !== $h ) ) {
 				continue;
 			}
 			$sources[ $i ]['name_he'] = justice_theme_lean_source_label( (string) $s['url'], (string) ( $s['read_on'] ?? '' ) );
@@ -259,6 +261,50 @@ function justice_theme_lean_combined_sources( array $items ): string {
  * @param string $html      The article HTML.
  * @param string $self_path The page path, e.g. /divorce-lawyer/.
  */
+/**
+ * HAD-953 (Ben, 12.12.2026): no outside link hides in a box the reader has to open (a <details> accordion). Such a link
+ * becomes a plain citation; the address keeps its one link where the page's open text or the sources chapter names it.
+ * Links to this site and in-page anchors are left alone.
+ *
+ * @param string $html Part of the page.
+ * @return string
+ */
+function justice_theme_lean_unlink_in_boxes( string $html ): string {
+	$tokens = preg_split( '#(<details\b[^>]*>|</details>)#i', $html, -1, PREG_SPLIT_DELIM_CAPTURE );
+	if ( ! is_array( $tokens ) ) {
+		return $html;
+	}
+	$depth = 0;
+	foreach ( $tokens as $k => $t ) {
+		if ( 1 === $k % 2 ) {
+			$depth = max( 0, $depth + ( '</' === substr( $t, 0, 2 ) ? -1 : 1 ) );
+			continue;
+		}
+		if ( $depth < 1 || false === stripos( $t, '<a' ) ) {
+			continue;
+		}
+		$tokens[ $k ] = (string) preg_replace_callback(
+			'#<a\b([^>]*)>(.*?)</a>#is',
+			static function ( $m ) {
+				if ( ! preg_match( '/\bhref\s*=\s*("([^"]*)"|\'([^\']*)\')/i', $m[1], $h ) ) {
+					return $m[0];
+				}
+				$href = '' !== ( $h[2] ?? '' ) ? $h[2] : ( $h[3] ?? '' );
+				if ( ! preg_match( '#^(https?:)?//#i', $href ) ) {
+					return $m[0];
+				}
+				$host = justice_theme_lean_host( html_entity_decode( $href, ENT_QUOTES, 'UTF-8' ) );
+				if ( in_array( $host, array( 'jus-tice.co.il', 'jus-tice.com' ), true ) ) {
+					return $m[0];
+				}
+				return justice_theme_lean_unlink( $m[1], $m[2], $href );
+			},
+			$t
+		);
+	}
+	return implode( '', $tokens );
+}
+
 function justice_theme_link_hygiene( string $html, string $self_path ): string {
 	$rules = justice_theme_lean_rules( $self_path );
 	$state = array();
@@ -329,7 +375,7 @@ function justice_theme_link_hygiene( string $html, string $self_path ): string {
 					}
 				}
 				if ( $n > 0 ) {
-					$keep .= '<li>' . ( '' === $keep ? '' : 'ועוד ' ) . ( 1 === $n ? 'פרסום אחד' : $n . ' פרסומים' ) . ( '' !== $item ? ' על ' . $item : '' ) . ( '' !== $date ? ', ' . ( 1 === $n ? 'נבדק ' : 'נבדקו ' ) . $date : '' ) . '</li>';
+					$keep .= '<li>' . ( '' === $keep ? '' : 'ועוד ' ) . ( 1 === $n ? 'פרסום אחד' : $n . ' פרסומים' ) . ( '' !== $date ? ', ' . ( 1 === $n ? 'נבדק ' : 'נבדקו ' ) . $date : '' ) . '</li>';
 				}
 				return $m[1] . $keep . $m[3];
 					},
@@ -338,6 +384,9 @@ function justice_theme_link_hygiene( string $html, string $self_path ): string {
 			},
 			$part
 		);
+		// HAD-953: a sources box left with one line ("8 פרסומים, נבדקו ...") is printed as that line, not as an accordion.
+		$part = (string) preg_replace( '#<details class="jt72-srcbox"><summary>[^<]*</summary><ul class="jt72-srcs"><li>((?:(?!</li>).)*)</li></ul></details>#s', '<span class="jt72-srcn">$1</span>', $part );
+		$part = justice_theme_lean_unlink_in_boxes( $part );
 		$parts[ $i ] = $part;
 	}
 
@@ -388,7 +437,7 @@ function justice_theme_link_hygiene_script( array $rules ): string {
 		. 'var root=document.querySelector("article.practice-landing");if(!root)return;'
 		. 'function host(u){try{return new URL(u,location.href).hostname.replace(/^www\\./,"").toLowerCase()}catch(e){return""}}'
 		. 'function off(h){return /(^|\\.)gov\\.il$/.test(h)||h==="boi.org.il"}'
-		. 'function keep(a,S){var raw=a.getAttribute("href")||"";if(!raw||raw.charAt(0)==="#"||/^(mailto|tel|javascript):/i.test(raw))return true;var u;try{u=new URL(raw,location.href)}catch(e){return true}var h=u.hostname.replace(/^www\\./,"").toLowerCase();'
+		. 'function keep(a,S){var raw=a.getAttribute("href")||"";if(!raw||raw.charAt(0)==="#"||/^(mailto|tel|javascript):/i.test(raw))return true;var u;try{u=new URL(raw,location.href)}catch(e){return true}var h=u.hostname.replace(/^www\\./,"").toLowerCase();if(h!=="jus-tice.co.il"&&h!=="jus-tice.com"&&a.closest&&a.closest("details"))return false;'
 		. 'if(h==="jus-tice.co.il"){var k="in:"+u.pathname+u.search;if(u.pathname===R.self&&!u.search)return false;if(S[k])return false;S[k]=1;return true}'
 		. 'if(R.competitors.indexOf(h)>-1)return false;var url=u.href.split("#")[0];'
 		. 'if(off(h)){if(/\\/BlobFolder\\/dynamiccollectorresultitem\\/|\\/Home\\/Download|\\/download\\/|\\.(pdf|docx?|xlsx?|csv|txt)(\\?|$)/i.test(url))return false;if(S["url:"+url])return false;S["url:"+url]=1;return true}'

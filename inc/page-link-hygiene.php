@@ -366,6 +366,12 @@ function justice_theme_link_hygiene( string $html, string $self_path ): string {
 				$date = '';
 				if ( preg_match_all( '#<li>(.*?)</li>#s', $m[2], $li ) ) {
 					foreach ( $li[1] as $one ) {
+						// HAD-953: her own price lists are counted too (the table comes from the tools' snapshot, so this is
+						// where her name stops repeating row after row; her addresses are linked once in the page text).
+						if ( preg_match( '/^(?:<(?:a|span)\b[^>]*>)?משרד עו(?:&quot;|")ד מאיה רוטנברג/u', $one ) ) {
+							$n++;
+							continue;
+						}
 						if ( preg_match( '/^פרסום (?:של|באתר)[^,:]*(?:, נבדק ([0-9.]+))?/u', $one, $d ) ) {
 							$n++;
 							$date = $d[1] ?? $date;
